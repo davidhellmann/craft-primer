@@ -3,7 +3,7 @@
 ## 1.1.0 - Unreleased
 
 ### Changed
-- Primer now requires Craft CMS 5.12.3 or later, the first Craft that installs Twig 3.31.1. Composer no longer installs the Twig versions earlier Crafts require, because of their security advisories.
+- Primer now requires Craft CMS 5.12.6 or later. Earlier Crafts have security advisories, an SQL injection through GraphQL `relatedTo*` arguments among them (GHSA-vr5f-x4ch-vcpx, fixed in 5.12.6), and require Twig versions with advisories of their own; Composer installs neither.
 
 ## 1.0.1 - 2026-11-11
 
