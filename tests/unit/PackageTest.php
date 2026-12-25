@@ -36,7 +36,7 @@ class PackageTest extends Unit
 
     public function testItRequiresAtLeastCraft5126AndPhp82(): void
     {
-        $this->assertSame('^5.12.6', $this->composer['require']['craftcms/cms']);
+        $this->assertSame('^5.12.8', $this->composer['require']['craftcms/cms']);
         $this->assertSame('>=8.2', $this->composer['require']['php']);
     }
 }

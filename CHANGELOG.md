@@ -3,7 +3,7 @@
 ## 1.1.0 - Unreleased
 
 ### Changed
-- Primer now requires Craft CMS 5.12.6 or later. Earlier Crafts have security advisories, an SQL injection through GraphQL `relatedTo*` arguments among them (GHSA-vr5f-x4ch-vcpx, fixed in 5.12.6), and require Twig versions with advisories of their own; Composer installs neither.
+- Primer now requires Craft CMS 5.12.8 or later. Earlier Crafts have security advisories, an SQL injection through GraphQL `relatedTo*` arguments among them (GHSA-vr5f-x4ch-vcpx, fixed in 5.12.6), and require Yii and Twig versions with advisories of their own (yiisoft/yii2 2.0.55 and twig/twig 3.31, fixed with 5.12.8); Composer installs none of them.
 
 ## 1.0.1 - 2026-11-11
 
