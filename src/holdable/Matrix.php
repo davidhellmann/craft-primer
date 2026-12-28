@@ -159,7 +159,8 @@ final class Matrix extends HoldableField
 
     /**
      * Whether the blocks are just what a preset with these entry types put there: the same types in the same order,
-     * enabled, and each with the values of a new block.
+     * enabled, and each with the values of a new block. In every site: sites that share a block can translate its
+     * fields, and replacing it here replaces it there.
      *
      * @param list<Entry> $blocks
      * @param EntryType[] $types
@@ -172,23 +173,48 @@ final class Matrix extends HoldableField
         }
 
         foreach ($blocks as $i => $block) {
-            $type = $types[$i];
-            if (
-                $block->getTypeId() !== $type->id
-                || !$block->enabled
-                || ($type->hasTitleField && (string)$block->title !== '')
-            ) {
-                return false;
-            }
-
-            $new = new Entry(['siteId' => $target->siteId, 'fieldId' => $this->field->id, 'typeId' => $type->id]);
-            $new->setOwner($target);
-            if ($this->fieldValues($block) !== $this->fieldValues($new)) {
-                return false;
+            foreach ([$block, ...$this->inOtherSites($block)] as $localized) {
+                if (!$this->isUntouched($localized, $types[$i], $target)) {
+                    return false;
+                }
             }
         }
 
         return true;
+    }
+
+    private function isUntouched(Entry $block, EntryType $type, ElementInterface $target): bool
+    {
+        if (
+            $block->getTypeId() !== $type->id
+            || !$block->enabled
+            || !$block->getEnabledForSite()
+            || ($type->hasTitleField && (string)$block->title !== '')
+        ) {
+            return false;
+        }
+
+        $new = new Entry(['siteId' => $block->siteId, 'fieldId' => $this->field->id, 'typeId' => $type->id]);
+        $new->setOwner($target);
+
+        return $this->fieldValues($block) === $this->fieldValues($new);
+    }
+
+    /**
+     * @return Entry[] The block as the other sites that share it have it stored.
+     */
+    private function inOtherSites(Entry $block): array
+    {
+        if (!$block->id || !Craft::$app->getIsMultiSite()) {
+            return [];
+        }
+
+        return Entry::find()
+            ->id($block->id)
+            ->siteId(['not', $block->siteId])
+            ->drafts(null)
+            ->status(null)
+            ->all();
     }
 
     /**
