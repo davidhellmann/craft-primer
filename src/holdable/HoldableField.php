@@ -7,9 +7,9 @@ use craft\fieldlayoutelements\CustomField;
 use davidhellmann\primer\elements\Preset;
 
 /**
- * A holdable field: a layout element whose field a preset can hold, a relation field or a Content Block with relation
- * fields. One adapter per kind; the preset, the Applier and the form ask it what to do instead of telling the kinds
- * apart themselves.
+ * A holdable field: a layout element whose field a preset can hold, a relation field, a Content Block with relation
+ * fields or a Matrix field. One adapter per kind; the preset, the Applier and the form ask it what to do instead of
+ * telling the kinds apart themselves.
  */
 abstract class HoldableField
 {
@@ -23,7 +23,7 @@ abstract class HoldableField
      */
     public static function of(CustomField $element): ?self
     {
-        return RelationField::tryFrom($element) ?? ContentBlock::tryFrom($element);
+        return RelationField::tryFrom($element) ?? ContentBlock::tryFrom($element) ?? Matrix::tryFrom($element);
     }
 
     /**
@@ -35,19 +35,47 @@ abstract class HoldableField
     }
 
     /**
-     * The value that empties the field in a preset.
+     * Whether the field is part of the preset's own field layout, so Craft stores, renders and propagates its value
+     * as an entry's.
      */
-    abstract public function emptyValue(): mixed;
+    public function isInPresetLayout(): bool
+    {
+        return true;
+    }
 
     /**
-     * Adds an error to the preset where the field holds fewer or more relations than it allows.
+     * The value a preset holds for the field.
+     */
+    public function valueIn(Preset $preset): mixed
+    {
+        return $preset->getFieldValue($this->handle());
+    }
+
+    /**
+     * Empties the field in a preset.
+     */
+    abstract public function emptyIn(Preset $preset): void;
+
+    /**
+     * The field on the preset screen.
+     */
+    public function formHtml(Preset $preset): string
+    {
+        return $this->element->formHtml($preset) ?? '';
+    }
+
+    /**
+     * Adds an error to the preset where the field holds fewer or more than it allows.
      */
     abstract public function validateIn(Preset $preset): void;
 
     /**
-     * Fills the field of an element where it is empty with the preset's value, as many elements as the field allows.
+     * Fills the field of an element where it is empty with the preset's value, as much of it as the field allows.
      *
-     * @return bool Whether it filled anything.
+     * @param mixed $presetValue Null when only the previous type's preset holds the field.
+     * @param mixed $previousValue When the element switched entry type: what the previous type's preset holds for the
+     *     same field.
+     * @return bool Whether it changed anything.
      */
-    abstract public function fill(ElementInterface $target, mixed $presetValue): bool;
+    abstract public function fill(ElementInterface $target, mixed $presetValue, mixed $previousValue = null): bool;
 }

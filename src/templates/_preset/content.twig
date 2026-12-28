@@ -1,4 +1,5 @@
-{# The preset screen's content: the chosen fields, each rendered by Craft as on an entry, and "+ Add field" below.
+{# The preset screen's content: the chosen fields, each rendered by Craft as on an entry (a Matrix
+   field: as its list of blocks), and "+ Add field" below.
    Rendered inside the CP screen, so inputs are namespaced and the script uses data attributes only. Every field
    of the preset's layout is rendered; the ones not chosen stay hidden, and the preset drops their values on save. #}
 {% set token = random() %}
@@ -25,7 +26,7 @@
 
 <div class="flex-fields" data-primer-fields="{{ token }}">
     {% for element in elements %}
-        {{ element.formHtml(preset)|attr({
+        {{ preset.getFieldFormHtml(element)|attr({
             class: element.uid in chosenUids ? [] : ['hidden'],
             'data-primer-field': element.uid,
         }) }}
@@ -68,6 +69,14 @@
     const $uids = $(`[data-primer-uids="${token}"]`);
     const uidName = {{ 'fieldUids[]'|namespaceInputName|json_encode|raw }};
     const template = document.querySelector(`[data-primer-remove-template="${token}"]`);
+    const $addButton = $(`[data-primer-add-menu="${token}"] > button`);
+
+    // With every field chosen the add menu is empty. Craft doesn't open the menu of a button with this class; without
+    // the `disabled` attribute the button can still get the focus back when the menu closes.
+    const updateAddButton = () => {
+        const empty = !$fields.children('[data-primer-field].hidden').length;
+        $addButton.toggleClass('disabled', empty).attr('aria-disabled', empty ? 'true' : null);
+    };
 
     // A chosen field shows in the form and holds a UID input; the add menu offers the others.
     const choose = (uid, chosen) => {
@@ -77,7 +86,9 @@
         }
         $fields.children(`[data-primer-field="${uid}"]`).toggleClass('hidden', !chosen);
         $(`[data-primer-add="${uid}"][data-primer-add-to="${token}"]`).closest('li').toggleClass('hidden', chosen);
+        updateAddButton();
     };
+    updateAddButton();
 
     $fields.children('[data-primer-field]').each(function() {
         const uid = this.dataset.primerField;

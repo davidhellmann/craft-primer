@@ -1,0 +1,40 @@
+allowLineBreaksInTitles: false
+color: null
+description: null
+fieldLayouts:
+  7b0f6f0e-6d0a-4a3c-9a55-0c1b7f3f2d12:
+    cardThumbAlignment: end
+    tabs:
+      -
+        elementCondition: null
+        elements:
+          -
+            inputType: null
+            required: true
+            type: craft\fieldlayoutelements\entries\EntryTitleField
+            uid: 7b0f6f0e-6d0a-4a3c-9a55-0c1b7f3f2d10
+            width: 100
+          -
+            fieldUid: 7b0f6f0e-6d0a-4a3c-9a55-0c1b7f3f1a01 # builder
+            handle: null
+            label: null
+            required: false
+            type: craft\fieldlayoutelements\CustomField
+            uid: 7b0f6f0e-6d0a-4a3c-9a55-0c1b7f3f2d11
+            width: 100
+        name: Content
+        uid: 7b0f6f0e-6d0a-4a3c-9a55-0c1b7f3f2d13
+        userCondition: null
+    thumbFieldKey: null
+handle: landing
+hasTitleField: true
+icon: null
+name: Landing page
+showSlugField: true
+showStatusField: true
+slugTranslationKeyFormat: null
+slugTranslationMethod: site
+titleFormat: null
+titleTranslationKeyFormat: null
+titleTranslationMethod: site
+uiLabelFormat: '{title}'

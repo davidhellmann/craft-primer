@@ -130,7 +130,7 @@ class PresetsController extends Controller
                 || Plugin::getInstance()->presets->canHoldFields($line['type']),
         ));
         if (!$types) {
-            throw new NotFoundHttpException('The section has no entry types with relation fields.');
+            throw new NotFoundHttpException('The section has no entry types with fields a preset can hold.');
         }
 
         $sectionName = Craft::t('site', $section->name);
@@ -261,6 +261,7 @@ class PresetsController extends Controller
 
         $preset->setFieldUids($this->request->getBodyParam('fieldUids') ?: []);
         $preset->setFieldValuesFromRequest('fields');
+        $preset->setMatrixBlocks($this->request->getBodyParam('matrixBlocks') ?: []);
         $this->applyStatusField($preset);
 
         // The preset keeps the entry type's other presets in line itself (`Preset::afterSave()`).

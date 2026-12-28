@@ -44,7 +44,7 @@ class Plugin extends BasePlugin
      */
     public const ACCESS_PERMISSION = 'accessPlugin-primer';
 
-    public string $schemaVersion = '1.0.0';
+    public string $schemaVersion = '1.1.0';
     public bool $hasCpSection = true;
 
     public static function config(): array

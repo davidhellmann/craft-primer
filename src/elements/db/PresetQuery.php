@@ -47,6 +47,7 @@ class PresetQuery extends ElementQuery
             'primer_presets.sectionId',
             'primer_presets.typeId',
             'primer_presets.fieldUids',
+            'primer_presets.matrixBlocks',
         ]);
 
         if ($this->sectionId) {

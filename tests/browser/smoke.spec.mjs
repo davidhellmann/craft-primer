@@ -203,6 +203,94 @@ test.describe('Content Block', () => {
     });
 });
 
+test.describe('Matrix blocks', () => {
+    // Landing pages has two entry types, Landing page and Campaign, that share the Builder field (Hero, Customer quote,
+    // and FAQs under the name Questions).
+    const builder = (screen) => screen.locator('[data-primer-field]:not(.hidden)');
+    const chips = (screen) => builder(screen).locator('.componentselect > ul .chip-label');
+    const chooseFromMenu = async (page, name) => {
+        await page.locator('.menu--disclosure.visible').getByRole('button', { name, exact: true }).click();
+        await expect(page.locator('.menu--disclosure.visible')).toHaveCount(0);
+    };
+    const addBlock = async (page, screen, name) => {
+        await builder(screen).getByRole('button', { name: 'Add block' }).click();
+        await chooseFromMenu(page, name);
+    };
+    const blockTypes = (page) => page.locator('.matrixblock .blocktype');
+
+    test('blocks are added, also twice, moved and removed; a new entry starts with them, and a switch of its type swaps them', async ({ page }) => {
+        // On the page: add, drag, save, and back in the same order.
+        await createPreset(page, 'landings', 'corporateEn', 'Landing page');
+        await page.goto('primer?site=corporateEn');
+        const lines = sectionRow(page, 'Landing pages').locator('li[data-preset]');
+        await lines.first().locator('.primer-index-chip').click();
+        await expect(page.locator('h1')).toHaveText('Landing page');
+        const form = page.locator('#main-form');
+        // Builder is the entry type's only field: once it's chosen, "Add field" has nothing to offer.
+        const add = form.getByRole('button', { name: 'Add field' });
+        await expect(add).not.toHaveClass(/disabled/);
+        await addField(page, form, 'Builder');
+        await expect(add).toHaveClass(/disabled/);
+        await add.click({ force: true });
+        await expect(page.locator('.menu--disclosure.visible')).toHaveCount(0);
+        await builder(form).locator('[data-primer-remove]').click();
+        await expect(add).not.toHaveClass(/disabled/);
+        await addField(page, form, 'Builder');
+        for (const name of ['Hero', 'Questions', 'Hero', 'Customer quote']) {
+            await addBlock(page, form, name);
+        }
+        await expect(chips(form)).toHaveText(['Hero', 'Questions', 'Hero', 'Customer quote']);
+
+        const handle = builder(form).locator('.chip .move').nth(3);
+        const target = await builder(form).locator('.chip').nth(0).boundingBox();
+        await handle.hover();
+        await page.mouse.down();
+        await page.mouse.move(target.x + 40, target.y + 60, { steps: 5 });
+        await page.mouse.move(target.x + 40, target.y - 5, { steps: 10 });
+        await page.mouse.up();
+        await expect(chips(form)).toHaveText(['Customer quote', 'Hero', 'Questions', 'Hero']);
+
+        await builder(form).locator('.chip .action-btn').nth(3).click();
+        await chooseFromMenu(page, 'Remove');
+        await expect(chips(form)).toHaveText(['Customer quote', 'Hero', 'Questions']);
+        await page.keyboard.press('ControlOrMeta+s');
+        await expect(page.locator('#notifications')).toContainText('Preset saved.');
+        await page.reload();
+        await expect(chips(form)).toHaveText(['Customer quote', 'Hero', 'Questions']);
+
+        // In a slideout, for the other entry type.
+        await createPreset(page, 'landings', 'corporateEn', 'Campaign');
+        await lines.filter({ hasText: 'Campaign' }).locator('.primer-index-chip').dblclick();
+        await expect(currentCrumb(page)).toHaveText('Campaign');
+        await addField(page, topSlideout(page), 'Builder');
+        await addBlock(page, topSlideout(page), 'Questions');
+        await addBlock(page, topSlideout(page), 'Hero');
+        await builder(topSlideout(page)).locator('.chip .action-btn').nth(1).click();
+        await chooseFromMenu(page, 'Move up');
+        await expect(chips(topSlideout(page))).toHaveText(['Hero', 'Questions']);
+        await topSlideout(page).getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(openSlideouts(page)).toHaveCount(0);
+
+        // Craft's editor: the blocks are there, and untouched ones make way for the next type's.
+        await page.goto('entries/landings/new?site=corporateEn');
+        await expect(blockTypes(page)).toHaveText(['Customer quote', 'Hero', 'Questions']);
+        const switchType = async (name) => {
+            await page.locator('.entry-type-select button').first().click();
+            await page.getByRole('option', { name, exact: true }).click();
+        };
+        await switchType('Campaign');
+        await expect(blockTypes(page)).toHaveText(['Hero', 'Questions']);
+
+        // A block the author filled in stays, with the others.
+        await page.locator('.matrixblock').first().locator('input[name$="[title]"]').fill('Welcome');
+        await switchType('Landing page');
+        await expect(page.locator('.entry-type-select button').first()).toContainText('Landing page');
+        await expect(page.locator('#main-form')).not.toHaveClass(/saving/);
+        await expect(blockTypes(page)).toHaveText(['Hero', 'Questions']);
+        await expect(page.locator('.matrixblock').first().locator('input[name$="[title]"]')).toHaveValue('Welcome');
+    });
+});
+
 test.describe('status per site', () => {
     // Pages (site group) created in Corporate EN spans the Corporate group: Corporate EN and Corporate DE.
     test('the sidebar switches sites, and the index lightswitch switches the preset for its site', async ({ page }) => {

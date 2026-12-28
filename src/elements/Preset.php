@@ -21,15 +21,18 @@ use davidhellmann\primer\holdable\HoldableField;
 use davidhellmann\primer\Plugin;
 
 /**
- * The starting elements for the chosen relation fields of one entry type in one section.
+ * The starting elements for the chosen relation fields, and the starting blocks for the chosen Matrix fields, of one
+ * entry type in one section.
  *
  * Its field layout is built from the entry type's, with the same layout element UIDs, so Craft stores,
- * relates and propagates a preset's values exactly as it does an entry's, and they map one to one.
+ * relates and propagates a preset's values exactly as it does an entry's, and they map one to one. Matrix fields are
+ * the exception: the preset keeps their blocks itself, the same in every site of its scope.
  *
  * The presets of an entry type, one per scope, share their field choice and their fate: every save and delete keeps
  * them so, whoever saves or deletes, so the rules hold for Craft's own saves too.
  *
  * @property string[] $fieldUids
+ * @property array<string, string[]> $matrixBlocks
  */
 class Preset extends Element
 {
@@ -42,6 +45,12 @@ class Preset extends Element
      * @var string[] The chosen layout element UIDs.
      */
     private array $_fieldUids = [];
+
+    /**
+     * @var array<string, string[]> The Matrix blocks of each chosen Matrix field: entry type UIDs, in order, by layout
+     *     element UID.
+     */
+    private array $_matrixBlocks = [];
 
     /**
      * @var string[]|null The field choice the entry type's presets shared before the save in progress.
@@ -143,6 +152,33 @@ class Preset extends Element
         $this->_fieldUids = array_values(array_unique(array_filter((array)$uids, 'is_string')));
     }
 
+    /**
+     * @return array<string, string[]>
+     */
+    public function getMatrixBlocks(): array
+    {
+        return $this->_matrixBlocks;
+    }
+
+    /**
+     * @param array<mixed>|string|null $blocks Entry type UIDs, in order, by the Matrix field's layout element UID, or
+     *     their JSON as stored. An entry type can come more than once.
+     */
+    public function setMatrixBlocks(array|string|null $blocks): void
+    {
+        if (is_string($blocks)) {
+            $blocks = Json::decodeIfJson($blocks);
+        }
+
+        $this->_matrixBlocks = [];
+        foreach ((array)$blocks as $elementUid => $typeUids) {
+            $typeUids = array_values(array_filter((array)$typeUids, fn($uid) => is_string($uid) && $uid !== ''));
+            if ($typeUids) {
+                $this->_matrixBlocks[(string)$elementUid] = $typeUids;
+            }
+        }
+    }
+
     public function getSection(): ?Section
     {
         return $this->sectionId ? Craft::$app->getEntries()->getSectionById($this->sectionId) : null;
@@ -220,7 +256,7 @@ class Preset extends Element
     }
 
     /**
-     * The entry type's holdable fields (`HoldableField`), with the same layout element UIDs, not required,
+     * The entry type's holdable fields (`HoldableField`) whose values Craft stores, with the same layout element UIDs, not required,
      * without conditions, half width, in one tab. Built, not stored: it follows the entry type's layout.
      */
     public function getFieldLayout(): ?FieldLayout
@@ -234,13 +270,33 @@ class Preset extends Element
     }
 
     /**
-     * The fields of the preset's layout, chosen or not, in layout order.
+     * The entry type's holdable fields, chosen or not, in layout order: the preset's own layout elements, and the
+     * entry type's for a field that isn't in the preset's layout.
      *
      * @return CustomField[]
      */
     public function getLayoutFieldElements(): array
     {
-        return $this->getFieldLayout()?->getCustomFieldElements() ?? [];
+        $own = [];
+        foreach ($this->getFieldLayout()?->getCustomFieldElements() ?? [] as $element) {
+            $own[$element->uid] = $element;
+        }
+
+        $elements = [];
+        foreach ($this->getType()?->getFieldLayout()->getCustomFieldElements() ?? [] as $element) {
+            $field = HoldableField::of($element);
+            $elements[] = $field?->isInPresetLayout() ? $own[$element->uid] ?? null : ($field ? $element : null);
+        }
+
+        return array_values(array_filter($elements));
+    }
+
+    /**
+     * A field on the preset screen.
+     */
+    public function getFieldFormHtml(CustomField $element): string
+    {
+        return HoldableField::of($element)?->formHtml($this) ?? '';
     }
 
     /**
@@ -265,7 +321,7 @@ class Preset extends Element
 
         $elements = [];
         foreach ($source->getCustomFieldElements() as $element) {
-            if (!HoldableField::of($element)) {
+            if (!HoldableField::of($element)?->isInPresetLayout()) {
                 continue;
             }
 
@@ -373,7 +429,7 @@ class Preset extends Element
     }
 
     /**
-     * The minimum and maximum number of relations of each chosen field.
+     * The minimum and maximum number of relations, or the maximum of blocks, of each chosen field.
      *
      * Craft checks them only in the live scenario, and for every field of the layout; a preset checks the chosen ones,
      * and the relation fields of a chosen Content Block, whose form then shows the error at the field.
@@ -416,7 +472,7 @@ class Preset extends Element
     }
 
     /**
-     * The UIDs of the fields of the preset's layout, in layout order.
+     * The UIDs of the entry type's holdable fields, in layout order.
      *
      * @return string[]
      */
@@ -436,9 +492,12 @@ class Preset extends Element
             foreach ($this->getLayoutFieldElements() as $element) {
                 $field = HoldableField::of($element);
                 if ($field && in_array($element->uid, $unchosen, true)) {
-                    $this->setFieldValue($field->handle(), $field->emptyValue());
+                    $field->emptyIn($this);
                 }
             }
+
+            // Nor does a Matrix field that left the layout.
+            $this->_matrixBlocks = array_intersect_key($this->_matrixBlocks, array_flip($this->_fieldUids));
         }
 
         return parent::beforeSave($isNew);
@@ -453,6 +512,7 @@ class Preset extends Element
                 'sectionId' => $this->sectionId,
                 'typeId' => $this->typeId,
                 'fieldUids' => $this->_fieldUids,
+                'matrixBlocks' => $this->_matrixBlocks,
             ];
 
             if ($isNew) {

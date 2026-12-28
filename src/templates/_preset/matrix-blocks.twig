@@ -1,0 +1,86 @@
+{# A Matrix field on the preset screen: its Matrix blocks as sortable chips, with Craft's own component select (the one
+   that picks a Matrix field's entry types in its settings). It differs in two ways: an entry type can be added more
+   than once, so the add menu keeps offering it; and a new chip is copied from a template rendered here, which carries
+   the name the field gives the entry type.
+   Rendered inside the CP screen, so IDs and input names are namespaced. #}
+{% import '_includes/forms' as forms %}
+{% set id = 'primer-matrix-blocks-' ~ random() %}
+{% set inputName = 'matrixBlocks[' ~ uid ~ '][]' %}
+{% macro blockChip(type, inputName) %}
+    {%- set html = chip(type, {
+        inputName: inputName,
+        inputValue: type.uid,
+        autoReload: false,
+    }) -%}
+    {{- html|raw -}}
+{% endmacro %}
+
+{% set input %}
+    <div id="{{ id }}" class="componentselect" data-primer-matrix-blocks>
+        <ul class="components chips">
+            {%- for type in blocks -%}
+                <li>{{ _self.blockChip(type, inputName) }}</li>
+            {%- endfor -%}
+        </ul>
+        <div class="flex flex-nowrap">
+            {{ disclosureMenu(entryTypes|map(type => {
+                type: 'button',
+                icon: type.icon,
+                color: type.color,
+                label: type.name|t('site'),
+                attributes: { data: { type: className(type), id: type.id } },
+            }), {
+                buttonLabel: 'Add block'|t('primer'),
+                buttonAttributes: { class: ['dashed', 'add', 'icon', 'add-btn'] },
+                withSearchInput: entryTypes|length > 5,
+            }) }}
+        </div>
+    </div>
+    {% for type in entryTypes %}
+        <template data-primer-block-template="{{ id }}" data-id="{{ type.id }}">{{ _self.blockChip(type, inputName) }}</template>
+    {% endfor %}
+{% endset %}
+
+{{ forms.field({
+    label: label,
+    id: id,
+    fieldset: true,
+    instructions: 'The blocks a new entry starts with, in this order. The author fills them in, and can add, move and remove blocks.'|t('primer'),
+    errors: errors,
+}, input) }}
+
+{% js %}
+(() => {
+    const id = {{ id|namespaceInputId|json_encode|raw }};
+    const templates = [...document.querySelectorAll({{ ('[data-primer-block-template="' ~ id ~ '"]')|json_encode|raw }})];
+
+    const BlockSelect = Craft.ComponentSelectInput.extend({
+        // The add menu offers every entry type, whether it's in the list or not.
+        hideOption() {},
+
+        // "Replace" is for a select with a single choice.
+        defineComponentActions($component) {
+            return this.base($component).filter((action) => !action.callback);
+        },
+
+        async addComponent(type, typeId) {
+            const template = templates.find((template) => template.dataset.id === String(typeId));
+            if (!template || !this.canAddMoreComponents()) {
+                return;
+            }
+
+            const $chip = $(template.content.firstElementChild.cloneNode(true));
+            const chipId = `chip-${Math.floor(Math.random() * 1000000000)}`;
+            $chip.attr('id', chipId).find('.chip-label').attr('id', `${chipId}-label`);
+            this.insertComponent($chip);
+            this.addComponents($chip);
+        },
+    });
+
+    new BlockSelect({
+        id,
+        name: {{ inputName|namespaceInputName|json_encode|raw }},
+        limit: {{ maximum|json_encode|raw }},
+    });
+})();
+{% endjs %}

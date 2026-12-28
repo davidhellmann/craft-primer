@@ -220,6 +220,34 @@ class IntegrationTester extends Actor
     }
 
     /**
+     * A saved preset of a Landing pages entry type with blocks for its Builder field.
+     *
+     * @param string[] $blocks Entry type handles, in order.
+     */
+    public function blocksPreset(string $typeHandle, array $blocks): Preset
+    {
+        $uid = $this->layoutElementUid($typeHandle, 'builder');
+        $preset = new Preset([
+            'sectionId' => $this->section('landings')->id,
+            'typeId' => $this->entryType($typeHandle)->id,
+        ]);
+        $preset->setFieldUids([$uid]);
+        $preset->setMatrixBlocks([$uid => $this->typeUids($blocks)]);
+        $this->saveElement($preset);
+
+        return $preset;
+    }
+
+    /**
+     * @param string[] $handles
+     * @return string[]
+     */
+    public function typeUids(array $handles): array
+    {
+        return array_map(fn(string $handle) => (string)$this->entryType($handle)->uid, $handles);
+    }
+
+    /**
      * A CP screen as `Craft.CpScreenSlideout` requests it: a GET to the action, answered with JSON.
      *
      * @param array<string, mixed> $params

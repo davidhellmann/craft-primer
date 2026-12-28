@@ -3,19 +3,21 @@
 namespace davidhellmann\primer\decisions;
 
 /**
- * Fits a preset's elements into a field with a maximum number of relations: the first ones, in preset order.
+ * Fits a preset's elements or Matrix blocks into a field with a maximum number of them: the first ones, in preset
+ * order.
  */
 final class Truncation
 {
     /**
-     * @param int[] $ids
-     * @param int|null $maximum The field's `maxRelations`; null or 0 means no limit.
-     * @return int[]
+     * @template T
+     * @param T[] $items
+     * @param int|null $maximum The field's `maxRelations` or `maxEntries`; null or 0 means no limit.
+     * @return list<T>
      */
-    public static function toMaximum(array $ids, ?int $maximum): array
+    public static function toMaximum(array $items, ?int $maximum): array
     {
-        $ids = array_values($ids);
+        $items = array_values($items);
 
-        return $maximum ? array_slice($ids, 0, $maximum) : $ids;
+        return $maximum ? array_slice($items, 0, $maximum) : $items;
     }
 }
