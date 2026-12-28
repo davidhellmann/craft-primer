@@ -226,6 +226,15 @@ test.describe('Matrix blocks', () => {
         await lines.first().locator('.primer-index-chip').click();
         await expect(page.locator('h1')).toHaveText('Landing page');
         const form = page.locator('#main-form');
+        // Builder is the entry type's only field: once it's chosen, "Add field" has nothing to offer.
+        const add = form.getByRole('button', { name: 'Add field' });
+        await expect(add).not.toHaveClass(/disabled/);
+        await addField(page, form, 'Builder');
+        await expect(add).toHaveClass(/disabled/);
+        await add.click({ force: true });
+        await expect(page.locator('.menu--disclosure.visible')).toHaveCount(0);
+        await builder(form).locator('[data-primer-remove]').click();
+        await expect(add).not.toHaveClass(/disabled/);
         await addField(page, form, 'Builder');
         for (const name of ['Hero', 'Questions', 'Hero', 'Customer quote']) {
             await addBlock(page, form, name);

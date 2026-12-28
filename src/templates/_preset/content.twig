@@ -69,6 +69,14 @@
     const $uids = $(`[data-primer-uids="${token}"]`);
     const uidName = {{ 'fieldUids[]'|namespaceInputName|json_encode|raw }};
     const template = document.querySelector(`[data-primer-remove-template="${token}"]`);
+    const $addButton = $(`[data-primer-add-menu="${token}"] > button`);
+
+    // With every field chosen the add menu is empty. Craft doesn't open the menu of a button with this class; without
+    // the `disabled` attribute the button can still get the focus back when the menu closes.
+    const updateAddButton = () => {
+        const empty = !$fields.children('[data-primer-field].hidden').length;
+        $addButton.toggleClass('disabled', empty).attr('aria-disabled', empty ? 'true' : null);
+    };
 
     // A chosen field shows in the form and holds a UID input; the add menu offers the others.
     const choose = (uid, chosen) => {
@@ -78,7 +86,9 @@
         }
         $fields.children(`[data-primer-field="${uid}"]`).toggleClass('hidden', !chosen);
         $(`[data-primer-add="${uid}"][data-primer-add-to="${token}"]`).closest('li').toggleClass('hidden', chosen);
+        updateAddButton();
     };
+    updateAddButton();
 
     $fields.children('[data-primer-field]').each(function() {
         const uid = this.dataset.primerField;
