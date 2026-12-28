@@ -17,6 +17,10 @@ Set the right defaults for your entries, if needed. Primer holds presets for the
 
 - **Matrix blocks.** For a Matrix field, a preset holds a list of blocks: which of the field's entry types, in which order, the same one more than once if you like. A new entry starts with those blocks, empty, and the author fills them in, adds others in between, moves or removes them.
 
+![A preset for a Landing page: the Builder field holds a Hero, a Customer quote, Questions and a second Customer quote](resources/screenshot-matrix-preset.png)
+
+![A new Landing page, started with those four blocks in the same order, ready to fill in](resources/screenshot-matrix-entry.png)
+
 ## Requirements
 
 Craft CMS 5.12.8 or later, PHP 8.2 or later. Several sites need Craft Pro; on a single site Primer works with any edition.
@@ -38,7 +42,7 @@ Primer adds its own section to the control panel, with three screens:
 
 - **Index**: every section of the current site, with its entry types that have a preset. Each line shows the entry type, how many fields its preset holds, a switch that turns the preset on or off for this site, and a × to delete it. *+ Add entry type* starts a preset for another one.
 - **Section page**: the section's entry types, each with the fields of its preset, or *+ Add preset*.
-- **Preset**: the chosen fields, filled like on an entry. *+ Add field* adds one, the × in its heading removes it. The sidebar has the preset's status for each site it spans.
+- **Preset**: the chosen fields, filled like on an entry. *+ Add field* adds one, the × in its heading removes it. In a Matrix field, *+ Add block* adds a block, and you drag the blocks into order. The sidebar has the preset's status for each site it spans.
 
 A click on a section or entry type opens its page, a double-click opens the same screen in a slideout over the one you're on. Cmd/Ctrl-click opens it in a new tab. Every screen is about one site, picked with Craft's site menu at the top.
 

@@ -1,5 +1,10 @@
 # Release Notes for Primer
 
+## 1.1.1 - 2026-12-28
+
+### Fixed
+- The × that removes a Matrix field from a preset sits at the end of the field's heading, like every other field's.
+
 ## 1.1.0 - 2026-12-28
 
 ### Added
