@@ -2,9 +2,27 @@
 
 namespace davidhellmann\primer\tests\integration;
 
+use Codeception\Attribute\Examples;
+use Codeception\Example;
 use Craft;
 use craft\base\Element;
 use craft\elements\Entry;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\Checkboxes;
+use craft\fields\Color;
+use craft\fields\ContentBlock;
+use craft\fields\Date;
+use craft\fields\Email;
+use craft\fields\Entries;
+use craft\fields\Icon;
+use craft\fields\Lightswitch;
+use craft\fields\Link;
+use craft\fields\Matrix;
+use craft\fields\Money;
+use craft\fields\Number;
+use craft\fields\Range;
+use craft\fields\Table;
+use craft\models\FieldLayout;
 use davidhellmann\primer\elements\Preset;
 use davidhellmann\primer\tests\Support\IntegrationTester;
 
@@ -153,6 +171,177 @@ class MatrixBlocksCest
         $I->assertSame(['faqs', 'hero'], $this->types($this->blocksOf($draft)));
     }
 
+    #[Examples('cards')]
+    #[Examples('cards-grid')]
+    #[Examples('index')]
+    public function theOtherViewModesStartWithTheBlocksToo(IntegrationTester $I, Example $example): void
+    {
+        $field = $this->builder($I, 'landing');
+        $field->viewMode = $example[0];
+        $I->blocksPreset('landing', ['hero', 'quote', 'faqs']);
+
+        $I->amOnPage('/admin/entries/landings/new');
+
+        $I->seeResponseCodeIs(200);
+        $I->dontSeeElement('.matrixblock');
+        $I->assertSame(['hero', 'quote', 'faqs'], $this->types($this->blocksOf($this->newDraft($I))));
+    }
+
+    public function anEntryCreatedWithBlocksKeepsThem(IntegrationTester $I): void
+    {
+        $I->blocksPreset('landing', ['hero', 'quote']);
+        $entry = new Entry([
+            'sectionId' => $I->section('landings')->id,
+            'typeId' => $I->entryType('landing')->id,
+        ]);
+        // Also when they are all disabled, which Craft takes for an empty field.
+        $entry->setFieldValue('builder', ['new1' => ['type' => 'questions', 'enabled' => false]]);
+        $this->saveAsEditor($I, $entry);
+
+        $I->assertSame(['faqs'], $this->types($this->blocksOf($entry)));
+    }
+
+    public function aDuplicateGetsNoSecondSetOfBlocks(IntegrationTester $I): void
+    {
+        $I->blocksPreset('landing', ['faqs', 'faqs']);
+        $entry = $this->publishedEntry($I);
+
+        $duplicate = Craft::$app->getElements()->duplicateElement($entry);
+        $draft = Craft::$app->getElements()->duplicateElement($entry, asUnpublishedDraft: true);
+
+        $I->assertSame(['faqs', 'faqs'], $this->types($this->blocksOf($duplicate)));
+        $I->assertSame(['faqs', 'faqs'], $this->types($this->blocksOf($draft)));
+    }
+
+    public function switchingAPublishedEntryChangesItOnlyOnceTheDraftIsApplied(IntegrationTester $I): void
+    {
+        $I->blocksPreset('landing', ['faqs', 'faqs']);
+        $I->blocksPreset('campaign', ['quote', 'faqs']);
+        $entry = $this->publishedEntry($I);
+        $before = array_map(fn(Entry $block) => $block->id, $this->blocksOf($entry));
+
+        $I->postAction('elements/save-draft', [
+            'elementId' => $entry->id,
+            'siteId' => $entry->siteId,
+            'provisional' => 1,
+            'typeId' => $I->entryType('campaign')->id,
+        ]);
+        $I->seeResponseCodeIs(200);
+        $draft = Entry::find()->provisionalDrafts()->draftOf($entry)->status(null)->one();
+
+        $I->assertSame(['quote', 'faqs'], $this->types($this->blocksOf($draft)));
+        $I->assertSame($before, array_map(fn(Entry $block) => $block->id, $this->blocksOf($entry)));
+
+        $applied = Craft::$app->getDrafts()->applyDraft($draft);
+        $I->assertSame(['quote', 'faqs'], $this->types($this->blocksOf($applied)));
+    }
+
+    public function switchingToATypeWithoutBlocksKeepsThem(IntegrationTester $I): void
+    {
+        $I->blocksPreset('landing', ['hero', 'faqs']);
+        $I->amOnPage('/admin/entries/landings/new');
+        $draft = $this->newDraft($I);
+
+        $this->switchTo($I, $draft, 'campaign');
+
+        $I->assertSame(['hero', 'faqs'], $this->types($this->blocksOf($draft)));
+    }
+
+    /**
+     * A saved new block has to read the same as a new one for every kind of field, or it would pass as touched.
+     */
+    public function untouchedBlocksMakeWayWhateverFieldsTheyHave(IntegrationTester $I): void
+    {
+        $fields = [
+            new Lightswitch(['handle' => 'fLightOn', 'default' => true]),
+            new Lightswitch(['handle' => 'fLightOff']),
+            new Number(['handle' => 'fNumber', 'defaultValue' => 3]),
+            new Date(['handle' => 'fDate']),
+            new Color(['handle' => 'fColor', 'allowCustomColors' => true, 'defaultColor' => '#ff0000']),
+            new Money(['handle' => 'fMoney', 'defaultValue' => 100]),
+            new Email(['handle' => 'fEmail']),
+            new Link(['handle' => 'fLink']),
+            new Icon(['handle' => 'fIcon']),
+            new Range(['handle' => 'fRange', 'defaultValue' => 5]),
+            new Table(['handle' => 'fTable', 'minRows' => 1, 'defaults' => [['col1' => 'x']]]),
+            new Checkboxes(['handle' => 'fChecks', 'options' => [['label' => 'A', 'value' => 'a', 'default' => true], ['label' => 'B', 'value' => 'b', 'default' => false]]]),
+            new Entries(['handle' => 'fEntries', 'sources' => '*']),
+            new Matrix(['handle' => 'fNested', 'entryTypes' => [$I->entryType('faqs')]]),
+            new ContentBlock(['handle' => 'fBlock', 'fieldLayout' => FieldLayout::createFromConfig([
+                'type' => \craft\elements\ContentBlock::class,
+                'tabs' => [['name' => 'Content', 'elements' => [
+                    ['type' => CustomField::class, 'fieldUid' => Craft::$app->getFields()->getFieldByHandle('quoteText')->uid],
+                    ['type' => CustomField::class, 'fieldUid' => Craft::$app->getFields()->getFieldByHandle('quoteTone')->uid],
+                ]]],
+            ])]),
+        ];
+        $quote = $I->entryType('quote');
+        foreach ($fields as $field) {
+            $field->name = $field->handle;
+            $I->assertTrue(Craft::$app->getFields()->saveField($field), $field->handle . json_encode($field->getErrors()));
+        }
+        $landing = $I->blocksPreset('landing', ['quote', 'faqs']);
+        $I->blocksPreset('campaign', ['hero']);
+        $I->assertNotNull($landing->id);
+
+        $kept = [];
+        foreach ($fields as $field) {
+            $tab = $quote->getFieldLayout()->getTabs()[0];
+            $tab->setElements([new CustomField($field)]);
+            $I->saveEntryType($quote);
+
+            $I->amOnPage('/admin/entries/landings/new');
+            $draft = $this->newDraft($I);
+            $I->assertSame(['quote', 'faqs'], $this->types($this->blocksOf($draft)), $field->handle);
+            $this->switchTo($I, $draft, 'campaign');
+            if ($this->types($this->blocksOf($draft)) !== ['hero']) {
+                $kept[] = $field->handle;
+            }
+            Craft::$app->getElements()->deleteElement($draft, true);
+        }
+
+        $I->assertSame([], $kept);
+    }
+
+    /**
+     * What the author put inside a block's own nested fields counts as touched, also a disabled nested entry, which
+     * Craft leaves out of the field's value.
+     */
+    public function switchingKeepsBlocksWithNestedContent(IntegrationTester $I): void
+    {
+        $nested = new Matrix(['name' => 'Nested', 'handle' => 'nested', 'entryTypes' => [$I->entryType('faqs')]]);
+        $teaser = new ContentBlock(['name' => 'Teaser', 'handle' => 'teaser', 'fieldLayout' => FieldLayout::createFromConfig([
+            'type' => \craft\elements\ContentBlock::class,
+            'tabs' => [['name' => 'Content', 'elements' => [
+                ['type' => CustomField::class, 'fieldUid' => Craft::$app->getFields()->getFieldByHandle('quoteText')->uid],
+            ]]],
+        ])]);
+        $I->assertTrue(Craft::$app->getFields()->saveField($nested));
+        $I->assertTrue(Craft::$app->getFields()->saveField($teaser));
+        $quote = $I->entryType('quote');
+        $quote->getFieldLayout()->getTabs()[0]->setElements([new CustomField($nested), new CustomField($teaser)]);
+        $I->saveEntryType($quote);
+        $I->blocksPreset('landing', ['quote']);
+        $I->blocksPreset('campaign', ['hero']);
+
+        $contents = [
+            'nested' => ['new1' => ['type' => 'faqs', 'enabled' => false]],
+            'teaser' => ['fields' => ['quoteText' => 'Great plugin.']],
+        ];
+        foreach ($contents as $handle => $content) {
+            $I->amOnPage('/admin/entries/landings/new');
+            $draft = $this->newDraft($I);
+            $block = $this->blocksOf($draft)[0];
+            $block->setFieldValue($handle, $content);
+            $this->saveAsEditor($I, $block);
+
+            $this->switchTo($I, $draft, 'campaign');
+
+            $I->assertSame(['quote'], $this->types($this->blocksOf($draft)), $handle);
+            Craft::$app->getElements()->deleteElement($draft, true);
+        }
+    }
+
     public function anEntryTypeTheFieldDoesntAllowIsLeftOut(IntegrationTester $I): void
     {
         $I->blocksPreset('landing', ['hero', 'topic', 'faqs']);
@@ -204,6 +393,29 @@ class MatrixBlocksCest
 
         $I->seeResponseCodeIs(200);
         $I->see('Add preset', '[data-primer-type="landing"]');
+    }
+
+    private function builder(IntegrationTester $I, string $typeHandle): Matrix
+    {
+        $field = $I->entryType($typeHandle)->getFieldLayout()->getFieldByHandle('builder');
+        $I->assertInstanceOf(Matrix::class, $field);
+
+        return $field;
+    }
+
+    /**
+     * An entry created in the editor and published, with the blocks it started with.
+     */
+    private function publishedEntry(IntegrationTester $I): Entry
+    {
+        $I->amOnPage('/admin/entries/landings/new');
+        $draft = $this->newDraft($I);
+        $draft->title = 'Hello';
+        $this->saveAsEditor($I, $draft);
+        $entry = Craft::$app->getDrafts()->applyDraft($draft);
+        $I->assertInstanceOf(Entry::class, $entry);
+
+        return $entry;
     }
 
     private function newDraft(IntegrationTester $I): Entry

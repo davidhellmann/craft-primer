@@ -5,6 +5,8 @@ namespace davidhellmann\primer\holdable;
 use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
+use craft\elements\ContentBlock as ContentBlockElement;
+use craft\elements\db\ElementQuery;
 use craft\elements\db\EntryQuery;
 use craft\elements\ElementCollection;
 use craft\elements\Entry;
@@ -180,11 +182,35 @@ final class Matrix extends HoldableField
 
             $new = new Entry(['siteId' => $target->siteId, 'fieldId' => $this->field->id, 'typeId' => $type->id]);
             $new->setOwner($target);
-            if ($block->getSerializedFieldValues() !== $new->getSerializedFieldValues()) {
+            if ($this->fieldValues($block) !== $this->fieldValues($new)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * An element's field values, to compare. Serialized by Craft, except where that hides something: a Content Block
+     * that was never saved is null, and disabled nested entries and related elements can be left out.
+     *
+     * @return array<string, mixed>
+     */
+    private function fieldValues(ElementInterface $element): array
+    {
+        $values = [];
+        foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
+            $value = $element->getFieldValue($field->handle);
+            $values[$field->handle] = match (true) {
+                $value instanceof ContentBlockElement => $this->fieldValues($value),
+                $value instanceof ElementQuery => array_map(
+                    fn(ElementInterface $related) => $related->getId(),
+                    $value->getCachedResult() ?? (clone $value)->status(null)->limit(null)->all(),
+                ),
+                default => $field->serializeValue($value, $element),
+            };
+        }
+
+        return $values;
     }
 }

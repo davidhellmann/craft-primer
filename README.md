@@ -60,7 +60,8 @@ Primer fills a new entry once, and only its empty fields. That has a few consequ
 
 - Blocks are added in Craft's editor, where an author can fill them in: when an entry is created in the control panel, or a draft switches entry type. An entry that an import, a console command or a migration saves directly gets none, because empty blocks with required fields could stop its save. With `autosaveDrafts` off, a switch of entry type adds them only when the draft is saved as a draft.
 - Entry types often share one Matrix field. When an entry switches type, the blocks of the previous type's preset make way for the new type's as long as nobody touched them. Once a block is filled in, disabled, moved, added or removed, all of them stay. They also stay when the new type's preset holds no blocks for that field.
-- The list of blocks is the same in every site a preset spans, whatever the Matrix field's propagation method.
+- The list of blocks is the same in every site a preset spans, whatever the Matrix field's propagation method. If the field keeps separate blocks per site, a switch of entry type swaps them only in the site it's made in.
+- The blocks are ordinary blocks: before publishing, the author has to fill in their required fields or remove the ones they don't need. A block left empty without required fields is published empty.
 - A preset can't hold more blocks than the field's maximum. An entry type taken out of the Matrix field is skipped.
 
 **Logging.** Each entry Primer fills gets one info line in Craft's log, naming the fields. A preset that can't be applied never stops the entry's save: Primer logs a warning and the entry saves without it.
