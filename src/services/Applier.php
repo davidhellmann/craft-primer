@@ -85,10 +85,11 @@ class Applier extends Component
     }
 
     /**
-     * Fills the entry's empty chosen fields from its preset.
+     * Fills the entry's empty chosen fields from its preset. After a switch, also hands the fields only the previous
+     * type's preset holds to their adapters, so untouched blocks of that preset can make way.
      *
      * @param int|null $previousTypeId The entry type it switched from; null for a new entry.
-     * @return string[] The handles of the fields it filled.
+     * @return string[] The handles of the fields it changed.
      */
     private function fill(Entry $entry, int $typeId, ?int $previousTypeId): array
     {
@@ -96,23 +97,30 @@ class Applier extends Component
         $layout = $entry->getFieldLayout();
 
         // Presets have no statuses, so the query returned it whatever its state.
-        if (!$preset || !$preset->isOn() || !$layout) {
-            return [];
+        $sources = [];
+        if ($preset?->isOn()) {
+            foreach ($preset->getChosenFieldElements() as $source) {
+                $sources[$source->uid] = $source;
+            }
         }
 
         $previous = $previousTypeId ? $this->preset((int)$entry->sectionId, $previousTypeId, $entry->siteId) : null;
 
+        if (!$layout || (!$sources && !$previous)) {
+            return [];
+        }
+
         $filled = [];
-        foreach ($preset->getChosenFieldElements() as $source) {
-            // The entry's layout element with the preset's UID, if it is still a field a preset can hold.
-            $target = $layout->getElementByUid($source->uid);
-            $field = $target instanceof CustomField ? HoldableField::of($target) : null;
+        foreach ($layout->getCustomFieldElements() as $target) {
+            // The preset's layout element has the UID of the entry's.
+            $source = $sources[$target->uid] ?? null;
+            $previousValue = $previous ? $this->valueOfSameField($previous, $target) : null;
+            $field = $source || $previousValue !== null ? HoldableField::of($target) : null;
             if (!$field) {
                 continue;
             }
 
-            $value = HoldableField::of($source)?->valueIn($preset);
-            $previousValue = $previous ? $this->valueOfSameField($previous, $target) : null;
+            $value = $source ? HoldableField::of($source)?->valueIn($preset) : null;
             if ($field->fill($entry, $value, $previousValue)) {
                 $filled[] = $field->handle();
             }

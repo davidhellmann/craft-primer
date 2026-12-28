@@ -94,7 +94,8 @@ final class Matrix extends HoldableField
      * and their required fields could stop the save.
      *
      * @param mixed $previousValue Two entry types often share one Matrix field, so after a switch it still holds the
-     *     blocks of the previous type's preset. As long as nobody has touched them, they make way.
+     *     blocks of the previous type's preset. As long as nobody has touched them, they make way, also
+     *     when the new type's preset holds no blocks.
      */
     public function fill(ElementInterface $target, mixed $presetValue, mixed $previousValue = null): bool
     {
@@ -104,7 +105,7 @@ final class Matrix extends HoldableField
 
         $types = Truncation::toMaximum($this->entryTypes($presetValue), $this->field->maxEntries);
         $current = $this->currentBlocks($target);
-        if (!$types || ($current && !$this->areUntouched($current, $this->entryTypes($previousValue), $target))) {
+        if ($current ? !$this->areUntouched($current, $this->entryTypes($previousValue), $target) : !$types) {
             return false;
         }
 

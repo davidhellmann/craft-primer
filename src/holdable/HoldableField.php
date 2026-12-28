@@ -72,9 +72,10 @@ abstract class HoldableField
     /**
      * Fills the field of an element where it is empty with the preset's value, as much of it as the field allows.
      *
+     * @param mixed $presetValue Null when only the previous type's preset holds the field.
      * @param mixed $previousValue When the element switched entry type: what the previous type's preset holds for the
      *     same field.
-     * @return bool Whether it filled anything.
+     * @return bool Whether it changed anything.
      */
     abstract public function fill(ElementInterface $target, mixed $presetValue, mixed $previousValue = null): bool;
 }

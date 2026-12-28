@@ -236,15 +236,39 @@ class MatrixBlocksCest
         $I->assertSame(['quote', 'faqs'], $this->types($this->blocksOf($applied)));
     }
 
-    public function switchingToATypeWithoutBlocksKeepsThem(IntegrationTester $I): void
+    public function switchingToATypeWithoutBlocksTakesUntouchedOnesAway(IntegrationTester $I): void
     {
         $I->blocksPreset('landing', ['hero', 'faqs']);
         $I->amOnPage('/admin/entries/landings/new');
         $draft = $this->newDraft($I);
 
+        // Without a preset for the new type.
+        $this->switchTo($I, $draft, 'campaign');
+        $I->assertSame([], $this->blocksOf($draft));
+
+        // And back: they return.
+        $this->switchTo($I, $draft, 'landing');
+        $I->assertSame(['hero', 'faqs'], $this->types($this->blocksOf($draft)));
+
+        // With a preset that holds the field without blocks.
+        $I->blocksPreset('campaign', []);
+        $this->switchTo($I, $draft, 'campaign');
+        $I->assertSame([], $this->blocksOf($draft));
+    }
+
+    public function switchingToATypeWithoutBlocksKeepsTouchedOnes(IntegrationTester $I): void
+    {
+        $I->blocksPreset('landing', ['quote', 'faqs']);
+        $I->amOnPage('/admin/entries/landings/new');
+        $draft = $this->newDraft($I);
+        // Only a dropdown changed.
+        $block = $this->blocksOf($draft)[0];
+        $block->setFieldValue('quoteTone', 'loud');
+        $this->saveAsEditor($I, $block);
+
         $this->switchTo($I, $draft, 'campaign');
 
-        $I->assertSame(['hero', 'faqs'], $this->types($this->blocksOf($draft)));
+        $I->assertSame(['quote', 'faqs'], $this->types($this->blocksOf($draft)));
     }
 
     /**
