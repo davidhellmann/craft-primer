@@ -1,0 +1,26 @@
+allowLineBreaksInTitles: false
+color: null
+description: null
+fieldLayouts:
+  7b0f6f0e-6d0a-4a3c-9a55-0c1b7f3f2d08:
+    cardThumbAlignment: end
+    tabs:
+      -
+        elementCondition: null
+        elements: []
+        name: Content
+        uid: 7b0f6f0e-6d0a-4a3c-9a55-0c1b7f3f2d09
+        userCondition: null
+    thumbFieldKey: null
+handle: faqs
+hasTitleField: false
+icon: null
+name: FAQs
+showSlugField: false
+showStatusField: true
+slugTranslationKeyFormat: null
+slugTranslationMethod: site
+titleFormat: null
+titleTranslationKeyFormat: null
+titleTranslationMethod: site
+uiLabelFormat: '{title}'

@@ -19,6 +19,7 @@ class Install extends Migration
             'sectionId' => $this->integer()->notNull(),
             'typeId' => $this->integer()->notNull(),
             'fieldUids' => $this->json(),
+            'matrixBlocks' => $this->json(),
             'dateCreated' => $this->dateTime()->notNull(),
             'dateUpdated' => $this->dateTime()->notNull(),
             'uid' => $this->uid(),

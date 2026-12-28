@@ -43,9 +43,10 @@ final class ContentBlock extends HoldableField
      * No relations in any of the block's relation fields. The block's array form sets just those, so whatever else
      * the block holds stays.
      */
-    public function emptyValue(): array
+    public function emptyIn(Preset $preset): void
     {
-        return ['fields' => array_fill_keys(array_map(fn(RelationField $inner) => $inner->handle(), $this->inner), [])];
+        $handles = array_map(fn(RelationField $inner) => $inner->handle(), $this->inner);
+        $preset->setFieldValue($this->handle(), ['fields' => array_fill_keys($handles, [])]);
     }
 
     /**
@@ -76,7 +77,7 @@ final class ContentBlock extends HoldableField
      * The block is set through its array form, which builds a fresh block: the block's current values go along,
      * or what an import or the editor already put in the block would be lost.
      */
-    public function fill(ElementInterface $target, mixed $presetValue): bool
+    public function fill(ElementInterface $target, mixed $presetValue, mixed $previousValue = null): bool
     {
         $block = $target->getFieldValue($this->handle());
         if (!$presetValue instanceof ContentBlockElement || !$block instanceof ContentBlockElement) {

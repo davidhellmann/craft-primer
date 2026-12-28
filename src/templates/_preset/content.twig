@@ -1,4 +1,5 @@
-{# The preset screen's content: the chosen fields, each rendered by Craft as on an entry, and "+ Add field" below.
+{# The preset screen's content: the chosen fields, each rendered by Craft as on an entry (a Matrix
+   field: as its list of blocks), and "+ Add field" below.
    Rendered inside the CP screen, so inputs are namespaced and the script uses data attributes only. Every field
    of the preset's layout is rendered; the ones not chosen stay hidden, and the preset drops their values on save. #}
 {% set token = random() %}
@@ -25,7 +26,7 @@
 
 <div class="flex-fields" data-primer-fields="{{ token }}">
     {% for element in elements %}
-        {{ element.formHtml(preset)|attr({
+        {{ preset.getFieldFormHtml(element)|attr({
             class: element.uid in chosenUids ? [] : ['hidden'],
             'data-primer-field': element.uid,
         }) }}

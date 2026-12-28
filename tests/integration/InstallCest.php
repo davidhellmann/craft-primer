@@ -7,6 +7,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\enums\CmsEdition;
 use davidhellmann\primer\elements\Preset;
+use davidhellmann\primer\migrations\m261228_120000_add_matrix_blocks;
 use davidhellmann\primer\Plugin;
 use davidhellmann\primer\tests\Support\IntegrationTester;
 
@@ -57,5 +58,28 @@ class InstallCest
         $I->assertTrue(Craft::$app->getPlugins()->installPlugin('primer'));
         // See primerUninstallsAndInstallsAgain.
         Craft::$app->getProjectConfig()->flush();
+    }
+
+    public function updatingAddsTheMatrixBlocksColumn(IntegrationTester $I): void
+    {
+        // A fresh install first: the DDL below commits this test's transaction, and only an install leaves Primer in
+        // the project config that is committed with it. See primerUninstallsAndInstallsAgain.
+        $I->assertTrue(Craft::$app->getPlugins()->uninstallPlugin('primer'));
+        $I->assertTrue(Craft::$app->getPlugins()->installPlugin('primer'));
+
+        $db = Craft::$app->getDb();
+        $migration = new m261228_120000_add_matrix_blocks();
+
+        ob_start();
+        $migration->safeDown();
+        $before = $db->columnExists(Preset::TABLE, 'matrixBlocks');
+        $migration->safeUp();
+        // Again, on a table that has it.
+        $migration->safeUp();
+        ob_end_clean();
+        Craft::$app->getProjectConfig()->flush();
+
+        $I->assertFalse($before);
+        $I->assertTrue($db->columnExists(Preset::TABLE, 'matrixBlocks'));
     }
 }

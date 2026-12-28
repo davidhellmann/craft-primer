@@ -1,0 +1,18 @@
+columnSuffix: null
+handle: quoteTone
+instructions: null
+name: Tone
+searchable: false
+settings:
+  options:
+    -
+      label: Loud
+      value: loud
+      default: ''
+    -
+      label: Quiet
+      value: quiet
+      default: '1'
+translationKeyFormat: null
+translationMethod: none
+type: craft\fields\Dropdown

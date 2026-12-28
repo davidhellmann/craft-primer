@@ -13,7 +13,7 @@ final class FieldChoice
      * from the layout and added back gets a new UID, so a stale one never comes back.
      *
      * @param string[] $choice
-     * @param string[] $layoutUids The relation fields of the entry type's layout.
+     * @param string[] $layoutUids The holdable fields of the entry type's layout.
      * @return string[]
      */
     public static function kept(array $choice, array $layoutUids): array

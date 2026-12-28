@@ -18,7 +18,8 @@ use yii\base\InvalidConfigException;
 
 /**
  * Fills the empty chosen fields of an entry that is being created or switched to another entry type, also the
- * relation fields inside a chosen Content Block, from the preset of its section, entry type and site.
+ * relation fields inside a chosen Content Block and the blocks of a chosen Matrix field, from the preset of its
+ * section, entry type and site.
  * Craft then saves and propagates the entry as usual.
  */
 class Applier extends Component
@@ -63,12 +64,14 @@ class Applier extends Component
         // `Entry::setTypeId()` empties `fieldLayoutId`, and Craft writes it back only after `beforeSave`.
         $typeSet = $entry->id && $entry->fieldLayoutId === null;
 
+        // One query, only when the type was set.
+        $storedTypeId = !$isNew && $typeSet ? $this->storedTypeId($entry) : null;
+
         $typeId = ApplyDecision::typeToApply(
             isNew: $isNew,
             typeSet: $typeSet,
             typeId: $this->typeId($entry),
-            // One query, only when the type was set.
-            storedTypeId: !$isNew && $typeSet ? $this->storedTypeId($entry) : null,
+            storedTypeId: $storedTypeId,
             hasSection: $entry->sectionId !== null,
             propagating: $entry->propagating,
             resaving: $entry->resaving,
@@ -78,15 +81,16 @@ class Applier extends Component
             revision: $entry->getIsRevision(),
         );
 
-        return $typeId !== null ? $this->fill($entry, $typeId) : [];
+        return $typeId !== null ? $this->fill($entry, $typeId, $storedTypeId) : [];
     }
 
     /**
      * Fills the entry's empty chosen fields from its preset.
      *
+     * @param int|null $previousTypeId The entry type it switched from; null for a new entry.
      * @return string[] The handles of the fields it filled.
      */
-    private function fill(Entry $entry, int $typeId): array
+    private function fill(Entry $entry, int $typeId, ?int $previousTypeId): array
     {
         $preset = $this->preset((int)$entry->sectionId, $typeId, $entry->siteId);
         $layout = $entry->getFieldLayout();
@@ -96,18 +100,39 @@ class Applier extends Component
             return [];
         }
 
+        $previous = $previousTypeId ? $this->preset((int)$entry->sectionId, $previousTypeId, $entry->siteId) : null;
+
         $filled = [];
         foreach ($preset->getChosenFieldElements() as $source) {
             // The entry's layout element with the preset's UID, if it is still a field a preset can hold.
             $target = $layout->getElementByUid($source->uid);
             $field = $target instanceof CustomField ? HoldableField::of($target) : null;
+            if (!$field) {
+                continue;
+            }
 
-            if ($field?->fill($entry, $preset->getFieldValue($source->attribute()))) {
+            $value = HoldableField::of($source)?->valueIn($preset);
+            $previousValue = $previous ? $this->valueOfSameField($previous, $target) : null;
+            if ($field->fill($entry, $value, $previousValue)) {
                 $filled[] = $field->handle();
             }
         }
 
         return $filled;
+    }
+
+    /**
+     * What a preset of another entry type holds for the field of a layout element; null when it doesn't hold it.
+     */
+    private function valueOfSameField(Preset $preset, CustomField $element): mixed
+    {
+        foreach ($preset->getChosenFieldElements() as $other) {
+            if ($other->getField()->id === $element->getField()->id) {
+                return HoldableField::of($other)?->valueIn($preset);
+            }
+        }
+
+        return null;
     }
 
     /**

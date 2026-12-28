@@ -11,6 +11,7 @@ use craft\fields\BaseRelationField;
 use craft\fields\Entries;
 use craft\fields\Users;
 use davidhellmann\primer\decisions\Truncation;
+use davidhellmann\primer\elements\Preset;
 
 /**
  * A relation field: an Entries, Assets or Users field. Its value is the preset's elements, in preset order.
@@ -35,9 +36,9 @@ final class RelationField extends HoldableField
         return self::isRelationField($element->getField()) ? new self($element) : null;
     }
 
-    public function emptyValue(): array
+    public function emptyIn(Preset $preset): void
     {
-        return [];
+        $preset->setFieldValue($this->handle(), []);
     }
 
     /**
@@ -51,7 +52,7 @@ final class RelationField extends HoldableField
         }
     }
 
-    public function fill(ElementInterface $target, mixed $presetValue): bool
+    public function fill(ElementInterface $target, mixed $presetValue, mixed $previousValue = null): bool
     {
         if (!$target->isFieldEmpty($this->handle())) {
             return false;
