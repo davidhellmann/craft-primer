@@ -1,9 +1,9 @@
 # Release Notes for Primer
 
-## 1.1.0 - Unreleased
+## 1.1.0 - 2026-12-28
 
 ### Added
-- Presets hold Matrix fields: an ordered list of blocks, without content, that a new entry in the control panel starts with. When a draft switches entry type, the previous type's blocks make way for the new type's as long as nobody touched them.
+- Presets hold Matrix fields: an ordered list of blocks, without content, that a new entry in the control panel starts with. When a draft switches entry type, the previous type's blocks make way for the new type's as long as nobody touched them; if the new type has none, the field ends up empty.
 
 ### Changed
 - Primer now requires Craft CMS 5.12.8 or later. Earlier Crafts have security advisories, an SQL injection through GraphQL `relatedTo*` arguments among them (GHSA-vr5f-x4ch-vcpx, fixed in 5.12.6), and require Yii and Twig versions with advisories of their own (yiisoft/yii2 2.0.55 and twig/twig 3.31, fixed with 5.12.8); Composer installs none of them.
