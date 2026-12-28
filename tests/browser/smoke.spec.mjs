@@ -233,6 +233,10 @@ test.describe('Matrix blocks', () => {
         await expect(add).toHaveClass(/disabled/);
         await add.click({ force: true });
         await expect(page.locator('.menu--disclosure.visible')).toHaveCount(0);
+        // The × sits at the end of the heading, as on fields whose heading has Craft's ⋯ menu.
+        const heading = await builder(form).locator('> .heading').boundingBox();
+        const remove = await builder(form).locator('[data-primer-remove]').boundingBox();
+        expect(heading.x + heading.width - (remove.x + remove.width)).toBeLessThan(20);
         await builder(form).locator('[data-primer-remove]').click();
         await expect(add).not.toHaveClass(/disabled/);
         await addField(page, form, 'Builder');
